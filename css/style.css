@@ -1,0 +1,180 @@
+/* General Styles */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+}
+
+.navbar {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Device Palette */
+.device-palette {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.device-item {
+    background: white;
+    border: 2px solid #dee2e6;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    cursor: grab;
+    transition: all 0.3s;
+}
+
+.device-item:hover {
+    border-color: #0d6efd;
+    box-shadow: 0 2px 8px rgba(13, 110, 253, 0.3);
+    transform: translateY(-2px);
+}
+
+.device-item:active {
+    cursor: grabbing;
+}
+
+.device-item img {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 5px;
+}
+
+.device-item span {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Network Canvas */
+.network-canvas-container {
+    position: relative;
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    overflow: hidden;
+}
+
+#networkCanvas {
+    display: block;
+    background: linear-gradient(to bottom, #e9ecef 0%, #f8f9fa 100%);
+}
+
+#packetOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* Packet Animation */
+.packet {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: #0d6efd;
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(13, 110, 253, 0.5);
+    animation: pulse 0.5s infinite;
+}
+
+.packet.blocked {
+    background: #dc3545;
+    box-shadow: 0 0 10px rgba(220, 53, 69, 0.5);
+}
+
+.packet.allowed {
+    background: #198754;
+    box-shadow: 0 0 10px rgba(25, 135, 84, 0.5);
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+}
+
+/* Security Log */
+.log-container {
+    height: 250px;
+    overflow-y: auto;
+    background: #1e1e1e;
+    color: #d4d4d4;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    padding: 10px;
+    border-radius: 4px;
+}
+
+.log-entry {
+    padding: 3px 0;
+    border-bottom: 1px solid #333;
+}
+
+.log-entry:last-child {
+    border-bottom: none;
+}
+
+.log-entry .timestamp {
+    color: #858585;
+    margin-right: 8px;
+}
+
+.log-info .message { color: #4ec9b0; }
+.log-warning .message { color: #dcdcaa; }
+.log-error .message { color: #f48771; }
+.log-success .message { color: #4ec9b0; }
+.log-blocked .message { color: #f48771; font-weight: bold; }
+
+/* Statistics */
+.stat-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.stat-item:last-child {
+    border-bottom: none;
+}
+
+/* Traffic Controls */
+.traffic-controls {
+    background: #f8f9fa;
+}
+
+/* Info Panel */
+.info-panel .card,
+.config-panel .card {
+    max-height: 200px;
+    overflow-y: auto;
+    font-size: 13px;
+}
+
+/* Scrollbar Styling */
+.log-container::-webkit-scrollbar,
+.info-panel .card::-webkit-scrollbar {
+    width: 8px;
+}
+
+.log-container::-webkit-scrollbar-track {
+    background: #2d2d2d;
+}
+
+.log-container::-webkit-scrollbar-thumb {
+    background: #555;
+    border-radius: 4px;
+}
+
+.log-container::-webkit-scrollbar-thumb:hover {
+    background: #777;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .device-palette {
+        grid-template-columns: 1fr;
+    }
+}

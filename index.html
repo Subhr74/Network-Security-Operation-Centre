@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOC Network Security Simulator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/network.css">
+</head>
+<body>
+    <!-- Header -->
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">🛡️ SOC Network Security Simulator</span>
+            <div class="d-flex">
+                <button class="btn btn-success me-2" id="startSimulation">▶ Start Simulation</button>
+                <button class="btn btn-warning me-2" id="stopSimulation">⏸ Pause</button>
+                <button class="btn btn-danger" id="resetSimulation">🔄 Reset</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <!-- Left Sidebar - Controls -->
+            <div class="col-md-2 bg-light border-end p-3">
+                <h5>Network Devices</h5>
+                <div class="device-palette">
+                    <div class="device-item" draggable="true" data-type="router">
+                        <img src="assets/router.svg" alt="Router">
+                        <span>Router</span>
+                    </div>
+                    <div class="device-item" draggable="true" data-type="switch">
+                        <img src="assets/switch.svg" alt="Switch">
+                        <span>Switch</span>
+                    </div>
+                    <div class="device-item" draggable="true" data-type="server">
+                        <img src="assets/server.svg" alt="Server">
+                        <span>Server</span>
+                    </div>
+                    <div class="device-item" draggable="true" data-type="pc">
+                        <img src="assets/pc.svg" alt="PC">
+                        <span>PC</span>
+                    </div>
+                    <div class="device-item" draggable="true" data-type="firewall">
+                        <img src="assets/firewall.svg" alt="Firewall">
+                        <span>Firewall</span>
+                    </div>
+                </div>
+
+                <hr>
+
+                <h5>Network Zones</h5>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="showDMZ" checked>
+                    <label class="form-check-label" for="showDMZ">DMZ Zone</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="showInternal" checked>
+                    <label class="form-check-label" for="showInternal">Internal Zone</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="showGuest" checked>
+                    <label class="form-check-label" for="showGuest">Guest Zone</label>
+                </div>
+
+                <hr>
+
+                <h5>Security Features</h5>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="enableACL" checked>
+                    <label class="form-check-label" for="enableACL">ACL Filtering</label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="enablePortSec" checked>
+                    <label class="form-check-label" for="enablePortSec">Port Security</label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="enableDHCPSnoop" checked>
+                    <label class="form-check-label" for="enableDHCPSnoop">DHCP Snooping</label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="enableNAT" checked>
+                    <label class="form-check-label" for="enableNAT">NAT/PAT</label>
+                </div>
+            </div>
+
+            <!-- Main Canvas - Network Topology -->
+            <div class="col-md-7 p-0">
+                <div class="network-canvas-container">
+                    <canvas id="networkCanvas" width="1200" height="800"></canvas>
+                    <div id="packetOverlay"></div>
+                </div>
+
+                <!-- Traffic Controls -->
+                <div class="traffic-controls p-3 bg-light border-top">
+                    <h6>Test Traffic</h6>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label>Source:</label>
+                            <select id="trafficSource" class="form-select form-select-sm">
+                                <option value="hr-pc1">HR-PC1</option>
+                                <option value="finance-pc1">Finance-PC1</option>
+                                <option value="it-pc1">IT-PC1</option>
+                                <option value="guest-pc1">Guest-PC1</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label>Destination:</label>
+                            <select id="trafficDest" class="form-select form-select-sm">
+                                <option value="web-server">Web Server</option>
+                                <option value="dns-server">DNS Server</option>
+                                <option value="email-server">Email Server</option>
+                                <option value="internet">Internet</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label>Protocol:</label>
+                            <select id="trafficProtocol" class="form-select form-select-sm">
+                                <option value="http">HTTP (80)</option>
+                                <option value="https">HTTPS (443)</option>
+                                <option value="ssh">SSH (22)</option>
+                                <option value="telnet">Telnet (23)</option>
+                                <option value="icmp">ICMP (Ping)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm mt-2" id="sendPacket">📤 Send Packet</button>
+                    <button class="btn btn-danger btn-sm mt-2" id="simulateAttack">⚠️ Simulate Attack</button>
+                </div>
+            </div>
+
+            <!-- Right Sidebar - Info Panel -->
+            <div class="col-md-3 bg-light border-start p-3">
+                <!-- Device Info -->
+                <div class="info-panel">
+                    <h5>Device Information</h5>
+                    <div id="deviceInfo" class="card p-2 mb-3">
+                        <small class="text-muted">Click a device to view details</small>
+                    </div>
+                </div>
+
+                <!-- Configuration Panel -->
+                <div class="config-panel mb-3">
+                    <h5>Configuration</h5>
+                    <div id="configPanel" class="card p-2">
+                        <small class="text-muted">Select a device to configure</small>
+                    </div>
+                </div>
+
+                <!-- Security Log -->
+                <div class="security-log">
+                    <h5>Security Events <span class="badge bg-danger" id="eventCount">0</span></h5>
+                    <div id="securityLog" class="log-container">
+                        <div class="log-entry log-info">
+                            <span class="timestamp">[00:00:00]</span>
+                            <span class="message">System initialized</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div class="statistics mt-3">
+                    <h5>Network Statistics</h5>
+                    <div class="card p-2">
+                        <div class="stat-item">
+                            <span>Packets Sent:</span>
+                            <strong id="packetsSent">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Packets Blocked:</span>
+                            <strong id="packetsBlocked" class="text-danger">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>ACL Hits:</span>
+                            <strong id="aclHits">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Port Violations:</span>
+                            <strong id="portViolations" class="text-warning">0</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Device Configuration Modal -->
+    <div class="modal fade" id="configModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Device Configuration</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="nav nav-tabs mb-3" id="configTabs">
+                        <li class="nav-item">
+                            <a class="nav-link active" data-bs-toggle="tab" href="#basicConfig">Basic</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#interfaceConfig">Interfaces</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#securityConfig">Security</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#cliConfig">CLI</a>
+                        </li>
+                    </ul>
+                    <div class="tab-content" id="configTabContent">
+                        <!-- Tabs content populated dynamically -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="saveConfig">Save Configuration</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/devices.js"></script>
+    <script src="js/network.js"></script>
+    <script src="js/simulator.js"></script>
+    <script src="js/security.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
