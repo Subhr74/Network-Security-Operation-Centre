@@ -57,15 +57,17 @@ function resizeCanvas() {
 
 // Initialize all managers
 function initializeManagers() {
-    // Packet simulator
+    // IMPORTANT: Initialize in correct order
+    
+    // 1. Packet simulator
     window.packetSimulator = new PacketSimulator(canvas, networkSimulator);
-    console.log('Packet simulator initialized');
+    console.log('✅ Packet simulator initialized');
     
-    // Drag and drop manager
+    // 2. Drag and drop manager
     window.dragDropManager = new DragDropManager(canvas, networkSimulator);
-    console.log('Drag and drop manager initialized');
+    console.log('✅ Drag and drop manager initialized');
     
-    // Grid toggle
+    // 3. Grid toggle
     const gridToggle = document.getElementById('gridToggle');
     if (gridToggle) {
         gridToggle.addEventListener('change', (e) => {
@@ -73,6 +75,8 @@ function initializeManagers() {
             drawNetwork();
         });
     }
+    
+    console.log('✅ All managers initialized');
 }
 
 // Load initial state
@@ -110,9 +114,11 @@ function loadInitialState() {
 // Setup global event handlers
 function setupGlobalEventHandlers() {
     // Prevent context menu on canvas
-    canvas.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-    });
+    if (canvas) {
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+    }
     
     // Handle before unload
     window.addEventListener('beforeunload', (e) => {
@@ -124,7 +130,9 @@ function setupGlobalEventHandlers() {
     // Global error handler
     window.addEventListener('error', (e) => {
         console.error('Global error:', e.error);
-        uiController.logMessage('error', `Error: ${e.message}`);
+        if (uiController) {
+            uiController.logMessage('error', `Error: ${e.message}`);
+        }
     });
 }
 
@@ -137,7 +145,9 @@ function startApplicationLoop() {
     networkSimulator.start();
     
     // Start packet animation
-    packetSimulator.startAnimation();
+    if (packetSimulator) {
+        packetSimulator.startAnimation();
+    }
     
     // Initial draw
     drawNetwork();
@@ -149,7 +159,7 @@ function startApplicationLoop() {
     }
     animate();
     
-    console.log('Application loop started');
+    console.log('✅ Application loop started');
 }
 
 // Main drawing function
@@ -161,8 +171,11 @@ window.drawNetwork = function() {
     
     // Apply transformations
     ctx.save();
-    ctx.translate(uiController.panX, uiController.panY);
-    ctx.scale(uiController.zoom, uiController.zoom);
+    
+    if (uiController) {
+        ctx.translate(uiController.panX, uiController.panY);
+        ctx.scale(uiController.zoom, uiController.zoom);
+    }
     
     // Draw grid
     if (showGrid) {
@@ -178,10 +191,10 @@ window.drawNetwork = function() {
     ];
     
     const showZones = {
-        dmz: document.getElementById('zoneDMZ')?.checked,
-        internal: document.getElementById('zoneInternal')?.checked,
-        guest: document.getElementById('zoneGuest')?.checked,
-        management: document.getElementById('zoneManagement')?.checked
+        dmz: document.getElementById('zoneDMZ')?.checked || false,
+        internal: document.getElementById('zoneInternal')?.checked || false,
+        guest: document.getElementById('zoneGuest')?.checked || false,
+        management: document.getElementById('zoneManagement')?.checked || false
     };
     
     zones.forEach(zone => {
@@ -197,13 +210,13 @@ window.drawNetwork = function() {
     // Draw devices
     drawDevices();
     
-    // Draw selection box (from drag-drop manager)
-    if (dragDropManager.isDrawingSelection && dragDropManager.selectionBox) {
+    // Draw selection box (from drag-drop manager) - CHECK IF EXISTS
+    if (dragDropManager && dragDropManager.isDrawingSelection && dragDropManager.selectionBox) {
         dragDropManager.drawSelectionBox();
     }
     
-    // Draw temporary connection line
-    if (dragDropManager.connectionMode && dragDropManager.connectionSource) {
+    // Draw temporary connection line - CHECK IF EXISTS
+    if (dragDropManager && dragDropManager.connectionMode && dragDropManager.connectionSource) {
         dragDropManager.drawTempConnection();
     }
     
@@ -281,7 +294,7 @@ function drawConnection(source, dest, conn) {
         strokeStyle = '#dc3545';
         ctx.setLineDash([5, 5]);
     } else if (conn.utilization > 80) {
-        strokeStyle = '#ffc107'; // High utilization warning
+        strokeStyle = '#ffc107';
         lineWidth = 3;
     }
     
@@ -467,11 +480,15 @@ window.loadDefaultTopology = function() {
     configureDefaultSecurity(devices);
     
     // Update UI
-    uiController.updateDeviceDropdowns();
-    uiController.updateStatistics();
+    if (uiController) {
+        uiController.updateDeviceDropdowns();
+        uiController.updateStatistics();
+    }
     drawNetwork();
     
-    uiController.logMessage('success', '✅ Default SOC topology loaded successfully!');
+    if (uiController) {
+        uiController.logMessage('success', '✅ Default SOC topology loaded successfully!');
+    }
     console.log('Default topology loaded with', networkSimulator.devices.size, 'devices');
 };
 
@@ -484,7 +501,7 @@ function configureDefaultDevices(devices) {
     devices.edgeRouter.addInterface('Gi0/0', '203.0.113.1', '255.255.255.252');
     devices.edgeRouter.addInterface('Gi0/1', '203.0.113.5', '255.255.255.252');
     devices.edgeRouter.addInterface('Gi0/2', '10.10.1.1', '255.255.255.252');
-    devices.edgeRouter.addRoute('0.0.0.0', '0.0.0.0', '203.0.113.2', 1, 'static'); // Default route
+    devices.edgeRouter.addRoute('0.0.0.0', '0.0.0.0', '203.0.113.2', 1, 'static');
     devices.edgeRouter.addRoute('192.168.10.0', '255.255.255.0', '203.0.113.6', 1, 'static');
     devices.edgeRouter.addRoute('10.10.0.0', '255.255.0.0', '10.10.1.2', 1, 'static');
     
@@ -499,11 +516,11 @@ function configureDefaultDevices(devices) {
     devices.coreRouter.config.hostname = 'Core-Router';
     devices.coreRouter.config.ipAddress = '10.10.1.2';
     devices.coreRouter.addInterface('Gi0/0', '10.10.1.2', '255.255.255.252');
-    devices.coreRouter.addInterface('Gi0/1.10', '10.10.10.1', '255.255.255.0'); // VLAN 10 - HR
-    devices.coreRouter.addInterface('Gi0/1.20', '10.10.20.1', '255.255.255.0'); // VLAN 20 - Finance
-    devices.coreRouter.addInterface('Gi0/1.30', '10.10.30.1', '255.255.255.0'); // VLAN 30 - IT
-    devices.coreRouter.addInterface('Gi0/1.50', '10.10.50.1', '255.255.255.0'); // VLAN 50 - Guest
-    devices.coreRouter.addInterface('Gi0/1.99', '10.10.99.1', '255.255.255.0'); // VLAN 99 - Management
+    devices.coreRouter.addInterface('Gi0/1.10', '10.10.10.1', '255.255.255.0');
+    devices.coreRouter.addInterface('Gi0/1.20', '10.10.20.1', '255.255.255.0');
+    devices.coreRouter.addInterface('Gi0/1.30', '10.10.30.1', '255.255.255.0');
+    devices.coreRouter.addInterface('Gi0/1.50', '10.10.50.1', '255.255.255.0');
+    devices.coreRouter.addInterface('Gi0/1.99', '10.10.99.1', '255.255.255.0');
     devices.coreRouter.addRoute('0.0.0.0', '0.0.0.0', '10.10.1.1', 1, 'static');
     
     // Switches
@@ -580,36 +597,19 @@ function configureDefaultDevices(devices) {
 
 // Create default connections
 function createDefaultConnections(devices) {
-    // Internet to Firewall
     networkSimulator.connectDevices(devices.internet.id, devices.firewall.id, 10000);
-    
-    // Firewall to Edge Router
     networkSimulator.connectDevices(devices.firewall.id, devices.edgeRouter.id, 10000);
-    
-    // Edge Router to DMZ Router
     networkSimulator.connectDevices(devices.edgeRouter.id, devices.dmzRouter.id, 1000);
-    
-    // Edge Router to Core Router
     networkSimulator.connectDevices(devices.edgeRouter.id, devices.coreRouter.id, 1000);
-    
-    // DMZ Router to DMZ Switch
     networkSimulator.connectDevices(devices.dmzRouter.id, devices.dmzSwitch.id, 1000);
-    
-    // DMZ Switch to Servers
     networkSimulator.connectDevices(devices.dmzSwitch.id, devices.webServer.id, 1000);
     networkSimulator.connectDevices(devices.dmzSwitch.id, devices.dnsServer.id, 1000);
     networkSimulator.connectDevices(devices.dmzSwitch.id, devices.emailServer.id, 1000);
-    
-    // Core Router to Core Switch
     networkSimulator.connectDevices(devices.coreRouter.id, devices.coreSwitch.id, 1000);
-    
-    // Core Switch to Access Switches (Trunk links)
     networkSimulator.connectDevices(devices.coreSwitch.id, devices.hrSwitch.id, 1000);
     networkSimulator.connectDevices(devices.coreSwitch.id, devices.financeSwitch.id, 1000);
     networkSimulator.connectDevices(devices.coreSwitch.id, devices.itSwitch.id, 1000);
     networkSimulator.connectDevices(devices.coreSwitch.id, devices.guestSwitch.id, 1000);
-    
-    // Access Switches to PCs
     networkSimulator.connectDevices(devices.hrSwitch.id, devices.hrPC1.id, 100);
     networkSimulator.connectDevices(devices.financeSwitch.id, devices.financePC1.id, 100);
     networkSimulator.connectDevices(devices.itSwitch.id, devices.itPC1.id, 100);
@@ -618,84 +618,31 @@ function createDefaultConnections(devices) {
 
 // Configure default security
 function configureDefaultSecurity(devices) {
-    // Configure ACLs on Edge Router
     const externalACL = [
-        { 
-            action: 'permit', 
-            protocol: 'tcp', 
-            sourceIP: 'any', 
-            destIP: '192.168.10.10', 
-            port: 80 
-        },
-        { 
-            action: 'permit', 
-            protocol: 'tcp', 
-            sourceIP: 'any', 
-            destIP: '192.168.10.10', 
-            port: 443 
-        },
-        { 
-            action: 'deny', 
-            protocol: 'tcp', 
-            sourceIP: 'any', 
-            destIP: 'any', 
-            port: 23 
-        },
-        { 
-            action: 'deny', 
-            protocol: 'tcp', 
-            sourceIP: 'any', 
-            destIP: 'any', 
-            port: 139 
-        },
-        { 
-            action: 'deny', 
-            protocol: 'tcp', 
-            sourceIP: 'any', 
-            destIP: 'any', 
-            port: 445 
-        }
+        { action: 'permit', protocol: 'tcp', sourceIP: 'any', destIP: '192.168.10.10', port: 80 },
+        { action: 'permit', protocol: 'tcp', sourceIP: 'any', destIP: '192.168.10.10', port: 443 },
+        { action: 'deny', protocol: 'tcp', sourceIP: 'any', destIP: 'any', port: 23 },
+        { action: 'deny', protocol: 'tcp', sourceIP: 'any', destIP: 'any', port: 139 },
+        { action: 'deny', protocol: 'tcp', sourceIP: 'any', destIP: 'any', port: 445 }
     ];
     
     devices.edgeRouter.addACL('EXTERNAL-IN', externalACL, 'extended');
     
-    // Configure ACL on Core Router to restrict guest access
     const guestACL = [
-        { 
-            action: 'deny', 
-            protocol: 'ip', 
-            sourceIP: '10.10.50.0', 
-            sourceWildcard: '0.0.0.255',
-            destIP: '10.10.0.0',
-            destWildcard: '0.0.255.255'
-        },
-        { 
-            action: 'permit', 
-            protocol: 'ip', 
-            sourceIP: 'any', 
-            destIP: 'any' 
-        }
+        { action: 'deny', protocol: 'ip', sourceIP: '10.10.50.0', sourceWildcard: '0.0.0.255', destIP: '10.10.0.0', destWildcard: '0.0.255.255' },
+        { action: 'permit', protocol: 'ip', sourceIP: 'any', destIP: 'any' }
     ];
     
     devices.coreRouter.addACL('GUEST-RESTRICT', guestACL, 'extended');
     
-    // Enable port security on Core Switch
     securityManager.configurePortSecurity(devices.coreSwitch.id, 2, 'restrict');
+    securityManager.configureNAT(devices.edgeRouter.id, ['Gi0/2', 'Gi0/1'], ['Gi0/0']);
     
-    // Enable NAT on Edge Router
-    securityManager.configureNAT(
-        devices.edgeRouter.id, 
-        ['Gi0/2', 'Gi0/1'], 
-        ['Gi0/0']
-    );
-    
-    // Configure firewall zones
     if (devices.firewall instanceof Firewall) {
         devices.firewall.addZone('EXTERNAL', 0, ['eth0']);
         devices.firewall.addZone('DMZ', 50, ['eth1']);
         devices.firewall.addZone('INTERNAL', 100, ['eth2']);
         
-        // Add firewall rules
         devices.firewall.addRule({
             sourceZone: 'EXTERNAL',
             destZone: 'DMZ',
@@ -773,4 +720,4 @@ window.securityManager = securityManager;
 window.storageManager = storageManager;
 window.tutorialManager = tutorialManager;
 
-console.log('SOC Network Simulator - All modules loaded successfully!');
+console.log('✅ SOC Network Simulator - All modules loaded successfully!');
