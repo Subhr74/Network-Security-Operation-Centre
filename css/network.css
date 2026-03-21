@@ -1,57 +1,135 @@
+/* ============================================
+   Network Visualization Styles
+   ============================================ */
+
 /* Network Zones */
 .zone {
-    fill: rgba(13, 110, 253, 0.1);
-    stroke: #0d6efd;
+    fill: rgba(13, 110, 253, 0.05);
+    stroke: rgba(13, 110, 253, 0.3);
     stroke-width: 2;
-    stroke-dasharray: 5, 5;
+    stroke-dasharray: 10, 5;
+    transition: all 0.3s ease;
+}
+
+.zone:hover {
+    fill: rgba(13, 110, 253, 0.1);
+    stroke: rgba(13, 110, 253, 0.6);
 }
 
 .zone.dmz {
+    fill: rgba(255, 193, 7, 0.05);
+    stroke: rgba(255, 193, 7, 0.4);
+}
+
+.zone.dmz:hover {
     fill: rgba(255, 193, 7, 0.1);
-    stroke: #ffc107;
+    stroke: rgba(255, 193, 7, 0.7);
 }
 
 .zone.internal {
+    fill: rgba(25, 135, 84, 0.05);
+    stroke: rgba(25, 135, 84, 0.4);
+}
+
+.zone.internal:hover {
     fill: rgba(25, 135, 84, 0.1);
-    stroke: #198754;
+    stroke: rgba(25, 135, 84, 0.7);
 }
 
 .zone.guest {
+    fill: rgba(220, 53, 69, 0.05);
+    stroke: rgba(220, 53, 69, 0.4);
+}
+
+.zone.guest:hover {
     fill: rgba(220, 53, 69, 0.1);
-    stroke: #dc3545;
+    stroke: rgba(220, 53, 69, 0.7);
+}
+
+.zone.management {
+    fill: rgba(13, 202, 240, 0.05);
+    stroke: rgba(13, 202, 240, 0.4);
+}
+
+.zone.management:hover {
+    fill: rgba(13, 202, 240, 0.1);
+    stroke: rgba(13, 202, 240, 0.7);
 }
 
 /* Network Devices */
 .network-device {
     cursor: pointer;
-    transition: all 0.3s;
+    transition: all 0.3s ease;
 }
 
 .network-device:hover {
-    filter: brightness(1.2);
+    filter: brightness(1.2) drop-shadow(0 0 10px rgba(13, 110, 253, 0.5));
     transform: scale(1.1);
 }
 
 .network-device.selected {
-    filter: drop-shadow(0 0 10px #0d6efd);
+    filter: drop-shadow(0 0 15px rgba(13, 110, 253, 0.8));
 }
 
-/* Network Links */
+.network-device.dragging {
+    opacity: 0.7;
+    filter: drop-shadow(0 0 20px rgba(13, 110, 253, 1));
+}
+
+/* Device Status Indicators */
+.device-status {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    right: 2px;
+}
+
+.device-status.online {
+    background: #28a745;
+    box-shadow: 0 0 5px #28a745;
+}
+
+.device-status.offline {
+    background: #dc3545;
+    box-shadow: 0 0 5px #dc3545;
+}
+
+.device-status.warning {
+    background: #ffc107;
+    box-shadow: 0 0 5px #ffc107;
+}
+
+/* Network Links/Connections */
 .network-link {
     stroke: #6c757d;
     stroke-width: 2;
     fill: none;
+    transition: all 0.3s ease;
+}
+
+.network-link:hover {
+    stroke: #0d6efd;
+    stroke-width: 3;
 }
 
 .network-link.active {
     stroke: #0d6efd;
     stroke-width: 3;
+    stroke-dasharray: 10, 5;
     animation: dash 1s linear infinite;
 }
 
 .network-link.trunk {
     stroke: #198754;
+    stroke-width: 4;
+}
+
+.network-link.error {
+    stroke: #dc3545;
     stroke-width: 3;
+    stroke-dasharray: 5, 5;
 }
 
 @keyframes dash {
@@ -60,18 +138,47 @@
     }
 }
 
+/* Bandwidth Visualization */
+.bandwidth-indicator {
+    stroke: #ffc107;
+    stroke-width: 6;
+    opacity: 0.6;
+}
+
 /* Device Labels */
 .device-label {
     font-size: 12px;
     font-weight: bold;
     fill: #212529;
     text-anchor: middle;
+    pointer-events: none;
+}
+
+[data-theme="dark"] .device-label {
+    fill: #e9ecef;
 }
 
 .device-ip {
     font-size: 10px;
     fill: #6c757d;
     text-anchor: middle;
+    pointer-events: none;
+}
+
+[data-theme="dark"] .device-ip {
+    fill: #adb5bd;
+}
+
+.device-hostname {
+    font-size: 11px;
+    font-weight: 600;
+    fill: #495057;
+    text-anchor: middle;
+    pointer-events: none;
+}
+
+[data-theme="dark"] .device-hostname {
+    fill: #ced4da;
 }
 
 /* Connection Points */
@@ -80,8 +187,186 @@
     stroke: #0d6efd;
     stroke-width: 2;
     cursor: crosshair;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.network-device:hover .connection-point {
+    opacity: 1;
 }
 
 .connection-point:hover {
     fill: #0d6efd;
+    stroke: #0a58ca;
+    stroke-width: 3;
+}
+
+/* Grid */
+.grid-line {
+    stroke: #dee2e6;
+    stroke-width: 1;
+    stroke-dasharray: 2, 2;
+}
+
+[data-theme="dark"] .grid-line {
+    stroke: #3a3a3a;
+}
+
+/* Traffic Flow Visualization */
+.traffic-flow {
+    stroke: #0d6efd;
+    stroke-width: 3;
+    stroke-linecap: round;
+    fill: none;
+    opacity: 0.8;
+    animation: flowAnimation 2s linear infinite;
+}
+
+@keyframes flowAnimation {
+    0% {
+        stroke-dashoffset: 0;
+    }
+    100% {
+        stroke-dashoffset: 40;
+    }
+}
+
+/* Context Menu */
+.context-menu {
+    position: absolute;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    padding: 5px 0;
+    min-width: 180px;
+    z-index: 1000;
+}
+
+[data-theme="dark"] .context-menu {
+    background: #2d2d2d;
+    border-color: #3a3a3a;
+}
+
+.context-menu-item {
+    padding: 8px 15px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #212529;
+    transition: all 0.2s ease;
+}
+
+[data-theme="dark"] .context-menu-item {
+    color: #e9ecef;
+}
+
+.context-menu-item:hover {
+    background: #f8f9fa;
+    color: #0d6efd;
+}
+
+[data-theme="dark"] .context-menu-item:hover {
+    background: #3a3a3a;
+    color: #4d9fff;
+}
+
+.context-menu-item i {
+    margin-right: 10px;
+    width: 16px;
+}
+
+.context-menu-divider {
+    height: 1px;
+    background: #dee2e6;
+    margin: 5px 0;
+}
+
+[data-theme="dark"] .context-menu-divider {
+    background: #3a3a3a;
+}
+
+/* Selection Box */
+.selection-box {
+    fill: rgba(13, 110, 253, 0.1);
+    stroke: #0d6efd;
+    stroke-width: 2;
+    stroke-dasharray: 5, 5;
+}
+
+/* Tooltip */
+.network-tooltip {
+    position: absolute;
+    background: rgba(0, 0, 0, 0.9);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    pointer-events: none;
+    z-index: 1000;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.network-tooltip.show {
+    opacity: 1;
+}
+
+/* Port Indicators */
+.port-indicator {
+    font-size: 9px;
+    fill: #6c757d;
+    font-family: monospace;
+}
+
+/* Route Path Highlight */
+.route-path {
+    stroke: #ffc107;
+    stroke-width: 4;
+    stroke-linecap: round;
+    fill: none;
+    opacity: 0.8;
+    animation: pathPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pathPulse {
+    0%, 100% {
+        stroke-width: 4;
+        opacity: 0.8;
+    }
+    50% {
+        stroke-width: 6;
+        opacity: 1;
+    }
+}
+
+/* Attack Visualization */
+.attack-indicator {
+    fill: #dc3545;
+    stroke: #fff;
+    stroke-width: 2;
+    animation: attackBlink 0.5s ease-in-out infinite;
+}
+
+@keyframes attackBlink {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.3;
+    }
+}
+
+/* Blocked Traffic */
+.blocked-indicator {
+    stroke: #dc3545;
+    stroke-width: 4;
+    stroke-dasharray: 5, 5;
+    animation: blockedDash 0.5s linear infinite;
+}
+
+@keyframes blockedDash {
+    to {
+        stroke-dashoffset: -10;
+    }
 }
