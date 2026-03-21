@@ -1,5 +1,5 @@
 // ============================================
-// Drag and Drop Manager - Enhanced
+// Drag and Drop Manager - FIXED VERSION
 // ============================================
 
 class DragDropManager {
@@ -30,12 +30,8 @@ class DragDropManager {
         this.canvas.addEventListener('contextmenu', this.handleContextMenu.bind(this));
         this.canvas.addEventListener('dblclick', this.handleDoubleClick.bind(this));
 
-        // Device palette drag events
-        const devicePalette = document.querySelectorAll('.device-item');
-        devicePalette.forEach(item => {
-            item.addEventListener('dragstart', this.handlePaletteDragStart.bind(this));
-            item.addEventListener('dragend', this.handlePaletteDragEnd.bind(this));
-        });
+        // Device palette - make items draggable
+        this.setupDevicePalette();
 
         // Canvas drop zone
         this.canvas.addEventListener('dragover', this.handleDragOver.bind(this));
@@ -45,34 +41,72 @@ class DragDropManager {
         document.addEventListener('keydown', this.handleKeyDown.bind(this));
     }
 
-    // Palette drag start
-    handlePaletteDragStart(e) {
-        const deviceType = e.target.closest('.device-item').getAttribute('data-type');
-        e.dataTransfer.setData('deviceType', deviceType);
-        e.dataTransfer.effectAllowed = 'copy';
+    // Setup device palette with proper drag functionality
+    setupDevicePalette() {
+        const deviceItems = document.querySelectorAll('.device-item');
         
-        // Visual feedback
-        e.target.closest('.device-item').style.opacity = '0.5';
-    }
+        deviceItems.forEach(item => {
+            // Make draggable
+            item.setAttribute('draggable', 'true');
+            
+            // Drag start
+            item.addEventListener('dragstart', (e) => {
+                const deviceType = item.getAttribute('data-type');
+                e.dataTransfer.setData('deviceType', deviceType);
+                e.dataTransfer.effectAllowed = 'copy';
+                
+                // Visual feedback
+                item.style.opacity = '0.5';
+                
+                console.log('Drag start:', deviceType);
+            });
+            
+            // Drag end
+            item.addEventListener('dragend', (e) => {
+                item.style.opacity = '1';
+                console.log('Drag end');
+            });
 
-    handlePaletteDragEnd(e) {
-        e.target.closest('.device-item').style.opacity = '1';
+            // Click to add (alternative method)
+            item.addEventListener('click', (e) => {
+                const deviceType = item.getAttribute('data-type');
+                const rect = this.canvas.getBoundingClientRect();
+                
+                // Place in center of canvas
+                const x = rect.width / 2;
+                const y = rect.height / 2;
+                
+                this.createDevice(deviceType, x, y);
+            });
+        });
     }
 
     handleDragOver(e) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
+        
+        // Visual feedback on canvas
+        this.canvas.style.backgroundColor = 'rgba(13, 110, 253, 0.05)';
     }
 
     handleDrop(e) {
         e.preventDefault();
         
+        // Reset canvas background
+        this.canvas.style.backgroundColor = '';
+        
         const deviceType = e.dataTransfer.getData('deviceType');
-        if (!deviceType) return;
+        
+        if (!deviceType) {
+            console.log('No device type in drop');
+            return;
+        }
 
         const rect = this.canvas.getBoundingClientRect();
         let x = e.clientX - rect.left;
         let y = e.clientY - rect.top;
+
+        console.log('Drop at:', x, y, 'Type:', deviceType);
 
         // Snap to grid
         if (this.snapToGrid) {
@@ -90,6 +124,8 @@ class DragDropManager {
         const id = `${type}-${this.deviceIdCounter}`;
         const name = `${type.charAt(0).toUpperCase() + type.slice(1)}${this.deviceIdCounter}`;
 
+        console.log('Creating device:', type, 'at', x, y);
+
         const device = DeviceFactory.createDevice(type, id, name, x, y);
         
         // Auto-configure based on type
@@ -100,6 +136,11 @@ class DragDropManager {
         // Redraw canvas
         if (window.drawNetwork) {
             window.drawNetwork();
+        }
+
+        // Update device dropdowns
+        if (window.uiController) {
+            window.uiController.updateDeviceDropdowns();
         }
 
         // Show toast notification
@@ -275,6 +316,7 @@ class DragDropManager {
         const device = this.findDeviceAtPosition(x, y);
 
         if (device && window.uiController) {
+            window.uiController.selectedDevice = device;
             window.uiController.openConfigModal();
         }
     }
@@ -484,10 +526,7 @@ class DragDropManager {
         menu.style.top = y + 'px';
 
         const menuItems = [
-            { icon: 'fa-plus', text: 'Add Device', action: () => {
-                // Show device submenu
-                this.showDeviceSubmenu(x, y, canvasX, canvasY);
-            }},
+            { icon: 'fa-plus', text: 'Add Device', submenu: true },
             { icon: 'fa-mouse-pointer', text: 'Select All', action: () => {
                 this.selectAll();
             }},
@@ -509,6 +548,15 @@ class DragDropManager {
                 const divider = document.createElement('div');
                 divider.className = 'context-menu-divider';
                 menu.appendChild(divider);
+            } else if (item.submenu) {
+                const menuItem = document.createElement('div');
+                menuItem.className = 'context-menu-item';
+                menuItem.innerHTML = `<i class="fas ${item.icon}"></i> ${item.text} <i class="fas fa-chevron-right float-end"></i>`;
+                menuItem.addEventListener('click', () => {
+                    menu.remove();
+                    this.showDeviceSubmenu(x + 180, y, canvasX, canvasY);
+                });
+                menu.appendChild(menuItem);
             } else {
                 const menuItem = document.createElement('div');
                 menuItem.className = 'context-menu-item';
@@ -534,22 +582,22 @@ class DragDropManager {
     showDeviceSubmenu(x, y, canvasX, canvasY) {
         const menu = document.createElement('div');
         menu.className = 'context-menu';
-        menu.style.left = (x + 150) + 'px';
+        menu.style.left = x + 'px';
         menu.style.top = y + 'px';
 
         const devices = [
-            { type: 'router', icon: 'fa-server', text: 'Router' },
-            { type: 'switch', icon: 'fa-network-wired', text: 'Switch' },
-            { type: 'server', icon: 'fa-database', text: 'Server' },
-            { type: 'pc', icon: 'fa-desktop', text: 'PC' },
-            { type: 'firewall', icon: 'fa-fire', text: 'Firewall' },
-            { type: 'cloud', icon: 'fa-cloud', text: 'Cloud' }
+            { type: 'router', icon: 'fa-server', text: 'Router', color: '#0d6efd' },
+            { type: 'switch', icon: 'fa-network-wired', text: 'Switch', color: '#198754' },
+            { type: 'server', icon: 'fa-database', text: 'Server', color: '#6f42c1' },
+            { type: 'pc', icon: 'fa-desktop', text: 'PC', color: '#0dcaf0' },
+            { type: 'firewall', icon: 'fa-fire', text: 'Firewall', color: '#dc3545' },
+            { type: 'cloud', icon: 'fa-cloud', text: 'Cloud', color: '#6c757d' }
         ];
 
         devices.forEach(device => {
             const menuItem = document.createElement('div');
             menuItem.className = 'context-menu-item';
-            menuItem.innerHTML = `<i class="fas ${device.icon}"></i> ${device.text}`;
+            menuItem.innerHTML = `<i class="fas ${device.icon}" style="color: ${device.color}"></i> ${device.text}`;
             menuItem.addEventListener('click', () => {
                 this.createDevice(device.type, canvasX, canvasY);
                 menu.remove();
@@ -596,7 +644,7 @@ class DragDropManager {
         if (this.connectionMode) {
             this.canvas.style.cursor = 'crosshair';
         } else if (device) {
-            this.canvas.style.cursor = 'pointer';
+            this.canvas.style.cursor = 'move';
         } else {
             this.canvas.style.cursor = 'default';
         }
@@ -615,14 +663,16 @@ class DragDropManager {
         `;
 
         const container = document.getElementById('toastContainer');
-        container.appendChild(toast);
+        if (container) {
+            container.appendChild(toast);
 
-        const bsToast = new bootstrap.Toast(toast);
-        bsToast.show();
+            const bsToast = new bootstrap.Toast(toast, { delay: 3000 });
+            bsToast.show();
 
-        toast.addEventListener('hidden.bs.toast', () => {
-            toast.remove();
-        });
+            toast.addEventListener('hidden.bs.toast', () => {
+                toast.remove();
+            });
+        }
     }
 
     // Draw selection box
