@@ -118,36 +118,36 @@ class DragDropManager {
         this.createDevice(deviceType, x, y);
     }
 
-    // Create new device
-    createDevice(type, x, y) {
-        this.deviceIdCounter++;
-        const id = `${type}-${this.deviceIdCounter}`;
-        const name = `${type.charAt(0).toUpperCase() + type.slice(1)}${this.deviceIdCounter}`;
+    // In drag-drop.js, update the createDevice function
+createDevice(type, x, y) {
+    this.deviceIdCounter++;
+    const id = `${type}-${this.deviceIdCounter}`;
+    const name = `${type.charAt(0).toUpperCase() + type.slice(1)}${this.deviceIdCounter}`;
 
-        console.log('Creating device:', type, 'at', x, y);
+    console.log('Creating device:', type, 'at', x, y);
 
-        const device = DeviceFactory.createDevice(type, id, name, x, y);
-        
-        // Auto-configure based on type
-        this.autoConfigureDevice(device);
-        
-        this.network.addDevice(device);
-        
-        // Redraw canvas
-        if (window.drawNetwork) {
-            window.drawNetwork();
-        }
-
-        // Update device dropdowns
-        if (window.uiController) {
-            window.uiController.updateDeviceDropdowns();
-        }
-
-        // Show toast notification
-        this.showToast(`${name} added to network`, 'success');
-
-        return device;
+    const device = DeviceFactory.createDevice(type, id, name, x, y);
+    
+    // Auto-configure based on type
+    this.autoConfigureDevice(device);
+    
+    this.network.addDevice(device);
+    
+    // Redraw canvas
+    if (window.drawNetwork) {
+        window.drawNetwork();
     }
+
+    // ✅ UPDATE DROPDOWNS IMMEDIATELY
+    if (window.uiController) {
+        window.uiController.updateDeviceDropdowns();
+    }
+
+    // Show toast notification
+    this.showToast(`${name} added to network`, 'success');
+
+    return device;
+}
 
     // Auto-configure device
     autoConfigureDevice(device) {

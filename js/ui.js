@@ -772,27 +772,36 @@ class UIController {
         updateProgressBar('bwUsage', bwUsage);
     }
 
-    // Device dropdown updates
-    updateDeviceDropdowns() {
-        const sourceSelect = document.getElementById('trafficSource');
-        const destSelect = document.getElementById('trafficDest');
+    // Update device dropdown updates
+updateDeviceDropdowns() {
+    const sourceSelect = document.getElementById('trafficSource');
+    const destSelect = document.getElementById('trafficDest');
 
-        if (!sourceSelect || !destSelect) return;
-
-        const devices = Array.from(networkSimulator.devices.values());
-        
-        const createOptions = () => {
-            return `
-                <option value="">-- Select Device --</option>
-                ${devices.map(device => `
-                    <option value="${device.id}">${device.name} (${device.config.ipAddress || 'No IP'})</option>
-                `).join('')}
-            `;
-        };
-
-        sourceSelect.innerHTML = createOptions();
-        destSelect.innerHTML = createOptions();
+    if (!sourceSelect || !destSelect) {
+        console.warn('Traffic dropdowns not found');
+        return;
     }
+
+    const devices = Array.from(networkSimulator.devices.values());
+    
+    console.log('Updating dropdowns with', devices.length, 'devices');
+    
+    const createOptions = () => {
+        let html = '<option value="">-- Select Device --</option>';
+        
+        devices.forEach(device => {
+            const ipDisplay = device.config.ipAddress || 'No IP';
+            html += `<option value="${device.id}">${device.name} (${ipDisplay})</option>`;
+        });
+        
+        return html;
+    };
+
+    sourceSelect.innerHTML = createOptions();
+    destSelect.innerHTML = createOptions();
+    
+    console.log('Dropdowns updated');
+}
 
     // Show device info
     showDeviceInfo(device) {
